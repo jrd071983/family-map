@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dodd Family: From Origin to Cincinnati</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --paper: #fffdf8;
+    --ink: #1c1916;
+    --muted: #5c564e;
+    --faint: #8a8378;
+    --line: #ddd6cb;
+    --irish: #2b6b8a;
+    --german: #b8860b;
+    --italian: #1f8a72;
+    --kentucky: #c05621;
+    --hawthorn: #7a4e8a;
+    --virginia: #3d6b4f;
+    --confirmed: #1f6b45;
+    --probable: #8a5a12;
+    --possible: #6b5b4a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161412;
+      --paper: #1e1b18;
+      --ink: #f3eee6;
+      --muted: #b7b0a6;
+      --faint: #8e877c;
+      --line: #3a342c;
+      --irish: #6cb3d1;
+      --german: #e0b84a;
+      --italian: #4ec9ae;
+      --kentucky: #e08a55;
+      --hawthorn: #c49ad4;
+      --virginia: #7dba90;
+      --confirmed: #6dcaa0;
+      --probable: #e0b84a;
+      --possible: #c4b8a8;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #d8e0e6; }
+  .map-wrap, #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map-tools { position: absolute; z-index: 500; top: 12px; right: 12px; width: min(280px, calc(100% - 24px));
+    background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(6px);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 8px;
+    font-family: "Gill Sans", "Trebuchet MS", "Segoe UI", sans-serif; font-size: 0.85rem; }
+  .map-tools h3 { font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); margin: 0 0 8px; }
+  .map-tools label { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 3px 0; color: var(--ink); }
+  .map-tools .swatch { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 auto; }
+  .map-tools button {
+    font-family: inherit; font-size: 0.85rem; width: 100%; margin-top: 8px; padding: 6px 10px;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer;
+  }
+  .map-tools button:hover { border-color: var(--ink); }
+  .badge { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase;
+    border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin-left: 6px;
+    color: var(--muted); white-space: nowrap; }
+  .badge.confirmed { color: var(--confirmed); border-color: color-mix(in srgb, var(--confirmed) 40%, var(--line)); }
+  .badge.probable { color: var(--probable); border-color: color-mix(in srgb, var(--probable) 40%, var(--line)); }
+  .badge.possible { color: var(--possible); }
+  @media (max-width: 800px) {
+    .map-tools { top: auto; bottom: 12px; }
+  }
+  .leaflet-popup-content { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 0.9rem; line-height: 1.4; color: #1c1916; margin: 10px 12px; }
+  .leaflet-popup-content strong { display: block; font-size: 1rem; margin-bottom: 4px; }
+  .leaflet-popup-content .badge { font-family: "Gill Sans", "Trebuchet MS", "Segoe UI", sans-serif; }
+</style>
+</head>
+<body>
+  <div class="map-wrap">
+    <div id="map" role="application" aria-label="Leaflet map of ancestral migration paths on an OpenStreetMap basemap"></div>
+    <div class="map-tools" id="legend">
+      <h3>Family lines</h3>
+      <label><input type="checkbox" data-line="all" checked> All lines</label>
+      <div id="lineToggles"></div>
+      <button type="button" id="btnOhio">Zoom to the Ohio Valley</button>
+      <button type="button" id="btnAtlantic">Fit the Atlantic view</button>
+    </div>
+  </div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  const COLORS = {
+    irish: getComputedStyle(document.documentElement).getPropertyValue('--irish').trim(),
+    german: getComputedStyle(document.documentElement).getPropertyValue('--german').trim(),
+    italian: getComputedStyle(document.documentElement).getPropertyValue('--italian').trim(),
+    kentucky: getComputedStyle(document.documentElement).getPropertyValue('--kentucky').trim(),
+    hawthorn: getComputedStyle(document.documentElement).getPropertyValue('--hawthorn').trim(),
+    virginia: getComputedStyle(document.documentElement).getPropertyValue('--virginia').trim(),
+    ink: getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(),
+    muted: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(),
+    faint: getComputedStyle(document.documentElement).getPropertyValue('--faint').trim()
+  };
+
+  const LINES = [
+    { id: 'irish', name: 'Dodd, McHugh and Mahoney', short: 'Irish Cincinnati' },
+    { id: 'german', name: 'Grosch, Graf, Gerth, Keller, Meister and Hackman', short: 'German states' },
+    { id: 'italian', name: 'DeMaria and Carusone', short: 'Italy' },
+    { id: 'kentucky', name: 'Rogers, Roy, Sears and Bolton', short: 'Kentucky mountains' },
+    { id: 'hawthorn', name: 'Hawthorne', short: 'Hawthorne' },
+    { id: 'virginia', name: 'Carmack, Daniel, Dameron and Tarvin', short: 'Virginia to northern Kentucky' }
+  ];
+
+  const PLACES = {
+    ireland: { name: 'Ireland (county unknown)', lat: 53.42, lng: -8.15, lines: ['irish', 'hawthorn'],
+      html: 'Used for Edward Dodd (about 1820–1893) and Mary Kelley (about 1827–1897), whose county is unknown (Ireland is Probable for Edward: later records say England), and for Wiley Hawthorne, born in Ireland about 1799 (Confirmed).' },
+    sligo: { name: 'Sligo, Ireland', lat: 54.2766, lng: -8.4761, lines: ['irish'],
+      html: 'Patrick McHugh, born about 1832 in County Sligo, a stone mason, reached America in 1850 and died in Cincinnati in 1892. Confirmed. A tree father in Castlebar, Mayo, is unsourced and is not used here.' },
+    roscommon: { name: 'Roscommon, Ireland', lat: 53.6274, lng: -8.1890, lines: ['irish'],
+      html: 'Anna O’Neil, born about 1841 in County Roscommon, married Patrick McHugh and died in Cincinnati in 1880. Confirmed.' },
+    cork: { name: 'Durrus / Bantry, County Cork', lat: 51.621, lng: -9.533, lines: ['irish'],
+      html: 'Jeremiah Mahoney married Mary Murphy (not Walsh) on 4 February 1865 at Durrus and Kilcrohane, near Bantry. Mary was baptized in 1846 at Muintervarra on the Sheep’s Head peninsula. Confirmed.' },
+    hessen: { name: 'Hessen, Germany', lat: 50.652, lng: 9.162, lines: ['german'],
+      html: 'Amand R. Grosch (1845–1909) and Katherine Bien (1844–1926) were both born in Hessen and died in Cincinnati. The pin is the state, not a known village. Confirmed as Hessian births.' },
+    baden: { name: 'Baden, Germany', lat: 48.761, lng: 8.240, lines: ['german'],
+      html: 'Charles Gerth was born in Baden in 1845 and died in Cincinnati in 1889 (Confirmed). Andrew Graf is in the tree from Ottenweiher, Baden; the exact village spelling is unverified (Ottersweier and Ottenhöfen have been suggested), so this pin is Baden, not a chosen town. Graf served in Company C, 183rd Ohio Volunteer Infantry, and died in Dayton in 1914.' },
+    bohemia: { name: 'Bohemia (town unknown)', lat: 49.82, lng: 14.47, lines: ['german'],
+      html: 'Mary Zizella was born in Bohemia in 1848 and died in Cincinnati in 1934. A more precise town is not yet identified, so the pin is the historic region, not a city. Confirmed as a Bohemian birth.' },
+    palatinate: { name: 'Weidenthal and Maudach, Palatinate', lat: 49.435, lng: 8.19, lines: ['german'],
+      html: 'Elias Frey was born in Weidenthal in 1816 and emigrated on the St. Clair in 1836 (Confirmed). John Jacob Zinser was born in Maudach in 1801 and settled at New Alsace, Indiana. The pin sits between those two Palatinate towns.' },
+    dinklage: { name: 'Dinklage, Oldenburg', lat: 52.6622, lng: 8.1350, lines: ['german'],
+      html: 'The Zumbahlen family came from the farm Wernke-zum-Bahlen, parish Dinklage, Oldenburg. They sailed on the Brunswick, Bremen to Baltimore, 17 October 1833. Confirmed.' },
+    amorbach: { name: 'Amorbach, Lower Franconia', lat: 49.6458, lng: 9.2211, lines: ['german'],
+      html: 'Franz A. Keller (1811–1890) came from Amorbach according to the Amorbach family book, and probably landed at Baltimore in September 1837 on the barque Favorite. Probable (Medium).' },
+    oldenburg: { name: 'Oldenburg, Germany', lat: 53.1435, lng: 8.2146, lines: ['german'],
+      html: 'William John Hackman, born 1820 in Oldenburg, died in Covington, Kentucky, in 1903. Confirmed as the tree’s birthplace.' },
+    hanover: { name: 'Hanover, Germany', lat: 52.3759, lng: 9.7320, lines: ['german'],
+      html: 'Mary Anna Sabylla Timmers, born 1827 in Hanover, died in Covington, Kentucky, in 1885. Confirmed as the tree’s birthplace.' },
+    acerra: { name: 'Acerra, Campania', lat: 40.9506, lng: 14.3726, lines: ['italian'],
+      html: 'Gennaro DeMaria was born in Acerra in 1890 (his death record says 4 February 1889; other records fit 1890). Confirmed. He later died in Cincinnati in 1941. Giuseppe and Maddalena also died in Acerra.' },
+    isernia: { name: 'Isernia, Molise', lat: 41.5956, lng: 14.2333, lines: ['italian'],
+      html: 'Elizabetta Carusone was born about 7 December 1899 in Isernia (birth act 324, registered 11 December 1899). Parents: Domenico Carusone and Concetta Valerio. The act says the father was “in America.” Confirmed. She married Gennaro DeMaria in Cincinnati on 1 June 1918 and died there in 1966.' },
+    bellona: { name: 'Bellona, Campania', lat: 41.1600, lng: 14.2330, lines: ['italian'],
+      html: 'The tree gives Domenico Carusone a birth in Bellona in 1875 (Probable). He died in Cincinnati on 19 February 1950. The 1899 Isernia birth act for his daughter notes that he was then “in America.”' },
+    palermo: { name: 'Palermo, Sicily', lat: 38.1157, lng: 13.3615, lines: ['italian'],
+      html: 'The tree places Giuseppe DeMaria and Maddalena’s births about 1865 in Palermo. Both later died in Acerra. Possible only.' },
+    liverpool: { name: 'Liverpool, England', lat: 53.4084, lng: -2.9916, lines: ['virginia'],
+      html: 'Richard Tarvin is in the tree as born in Liverpool in 1691 and dying in Charles County, Maryland, in 1742. Earlier Tarvins are placed in Cheshire. The early generations are Medium (Probable).' },
+    vermont: { name: 'Vermont', lat: 44.068, lng: -72.668, lines: ['irish'],
+      html: 'Ellen Mahoney, a great-great-grandmother of Justin, was born in Vermont in 1868. The Mahoneys were there by 1868–69 and in Cincinnati by 1874. Confirmed. The pin is the state; a town is not in the notes used here.' },
+    nj: { name: 'New Jersey', lat: 39.833, lng: -74.871, lines: ['hawthorn'],
+      html: 'Patience Garrison was born in New Jersey (about 1813 on her stone) and married Wiley Hawthorne in Warren County, Ohio, on 11 March 1833. Confirmed for New Jersey. A more precise county is not proven, so the pin is the state.' },
+    pa: { name: 'Pennsylvania (Hawthorn stop)', lat: 40.515, lng: -77.310, lines: ['hawthorn', 'german'],
+      html: 'A Pennsylvania stop for the Hawthorns is suggested by the 1834 James Hawthorn estate, which names an heir Edward born about 1813 in Pennsylvania (Probable). The pin is the state, not a known county. Elias Frey also spent time in Pennsylvania after 1836, on the German line.' },
+    ny: { name: 'New York Harbor', lat: 40.701, lng: -74.014, lines: ['italian', 'german'],
+      html: 'New York was the landing for Gennaro DeMaria (SS Bulgaria, 31 March 1906, Confirmed) and for Elias Frey (St. Clair, 3 October 1836, Confirmed).' },
+    chicago: { name: 'Chicago — 139 Ewing Street neighborhood', lat: 41.8708, lng: -87.6480, lines: ['italian'],
+      html: 'Gennaro’s 1906 ship list names his destination as uncle Vincenzo Siciliano, 139 Ewing St, Chicago (Confirmed as what the list said). Ewing Street ran along the Hull House block, between Halsted and Jefferson, in the Near West Side Italian neighborhood. The 1906 number predates Chicago’s 1909 renumbering, so this pin is that neighborhood, not a verified modern doorway. He was in Cincinnati by his 1918 marriage; when he left Chicago is unknown.' },
+    balt: { name: 'Baltimore, Maryland', lat: 39.2904, lng: -76.6122, lines: ['german'],
+      html: 'Baltimore was the Zumbahlen port of entry on 17 October 1833 (Confirmed) and the probable 1837 landing of Franz Keller (Medium).' },
+    northumberland: { name: 'Northumberland County, Virginia', lat: 37.892, lng: -76.376, lines: ['virginia'],
+      html: 'The Dameron family is documented here in the seventeenth and eighteenth centuries. Thomas Dameron married Ann (Nancy) Ball in 1797 and later died in Campbell County, Kentucky, in 1826. His place as Justin’s ancestor is Probable, through the Medium Mary Waddy Dameron–Jacob Carmack link.' },
+    middlesex: { name: 'Middlesex County, Virginia', lat: 37.608, lng: -76.575, lines: ['virginia'],
+      html: 'Charles Daniel and Jane Mickleborough of Christ Church Parish, Middlesex County, are the colonial couple from whom the Daniel line descends twice (Medium-High for that double descent).' },
+    louisa: { name: 'Louisa County, Virginia', lat: 37.978, lng: -77.996, lines: ['virginia'],
+      html: 'Thomas Daniel, born 1740 in Middlesex County, is tied to Louisa County. He and Elizabeth Stith were the parents of Garrett Daniel (High, from Garrett’s christening and 1877 death record).' },
+    spotsylvania: { name: 'Spotsylvania County, Virginia', lat: 38.184, lng: -77.655, lines: ['kentucky'],
+      html: 'James Roy’s will was proved on 5 May 1741 in Spotsylvania County and left land to his son Thomas. Confirmed for the will. James’s parents and overseas origin are unproven and are not drawn as fact.' },
+    henry: { name: 'Henry County, Virginia', lat: 36.635, lng: -79.874, lines: ['kentucky'],
+      html: 'Thomas Bolton Jr. was born in 1782 in Henry County, Virginia, and died in 1872 in Laurel County, Kentucky. Confirmed as the tree’s path, supported by later Kentucky records.' },
+    charlesmd: { name: 'Charles County, Maryland', lat: 38.475, lng: -77.016, lines: ['virginia'],
+      html: 'The Tarvins settled in Charles County, Maryland, before the later move into northern Kentucky. Probable (Medium) for the early compiled generations.' },
+    grainger: { name: 'Grainger County, Tennessee', lat: 36.275, lng: -83.508, lines: ['kentucky'],
+      html: 'Elizabeth “Betsy” James was born in 1793 in Grainger County, Tennessee, and married Thomas Bolton. Confirmed as the tree’s account of her birthplace.' },
+    whitley: { name: 'Whitley County, Kentucky', lat: 36.948, lng: -84.097, lines: ['kentucky'],
+      html: 'Home of James Rogers (died 1848), a North Carolina Continental soldier, and later of Everett Leeland Rogers, born in Corbin in 1937 and died in Gaston, South Carolina, in 2021. The John→Benjamin J. Rogers step on the way to Justin is unverified, so the deeper Revolutionary link is Possible.' },
+    laurel: { name: 'Laurel County, Kentucky', lat: 37.129, lng: -84.083, lines: ['kentucky'],
+      html: 'Home of Bolton and Sears households, including Henry Madison Rogers (died 1951) and Sarah Elizabeth Bolton. Confirmed.' },
+    pulaski: { name: 'Pulaski County, Kentucky', lat: 37.092, lng: -84.604, lines: ['kentucky'],
+      html: 'The Farmer sisters Nancy and Martha connect the Roy and Sears lines, so Robert Lee Rogers and Orpha Beatrice Sears were second cousins. Confirmed.' },
+    campbell: { name: 'Campbell County, Kentucky (California / Carthage)', lat: 38.934, lng: -84.290, lines: ['virginia'],
+      html: 'Seat of the Carmacks, Tarvins and Daniels from the 1790s. Laura Carmack was born in California, Kentucky, in 1899. William Garrett Carmack was born in Carthage in 1861. Garrett Daniel is buried at Flagg Springs Baptist Church Cemetery in this county (38.8836, −84.2642). Confirmed as the family seat.' },
+    pendleton: { name: 'Pendleton County, Kentucky', lat: 38.6767, lng: -84.3302, lines: ['virginia'],
+      html: 'Garrett Daniel died here on 14 January 1877, at his son Peter’s house (Confirmed, from the death register quoted on his memorial). The exact house is unknown, so the pin is at the county seat, Falmouth, as a stand-in for the county, not as a proven street address.' },
+    covington: { name: 'Covington, Kentucky', lat: 39.0837, lng: -84.5086, lines: ['german'],
+      html: 'Home of the Hackmans and Zumbahlens, including Isabella Maria Anna Hackman (1882–1981), who lived to 99. Confirmed.' },
+    warren: { name: 'Warren County, Ohio (West Woodville / Harlan)', lat: 39.25624, lng: -84.01204, lines: ['hawthorn'],
+      html: 'Wiley Hawthorne settled in Harlan Township. He and Patience, and their son John Edward Hawthorn, are buried at West Woodville Cemetery (this pin uses the cemetery’s published GPS). Confirmed.' },
+    blanchester: { name: 'Blanchester, Ohio', lat: 39.2889, lng: -83.9888, lines: ['hawthorn'],
+      html: 'John Edward Hawthorn died in Blanchester on 30 December 1908. His son Ottis (born 1872) and grandson Ernold Leroy Hawthorne (born 30 August 1897 in Blanchester) lived here. Confirmed.' },
+    dayton: { name: 'Dayton, Ohio', lat: 39.747, lng: -84.260, lines: ['hawthorn', 'german'],
+      html: 'John E. Hawthorn was admitted to the National Home for Disabled Volunteer Soldiers here on 7 November 1898 (Confirmed; the pin is the historic Home / present VA campus). Andrew Graf died in Dayton on 16 October 1914 and is buried at Vine Street Hill Cemetery in Cincinnati.' },
+    cin: { name: 'Cincinnati, Ohio', lat: 39.1031, lng: -84.5120, lines: ['irish', 'german', 'italian', 'kentucky', 'hawthorn', 'virginia'],
+      html: 'The family’s center of gravity. Irish, German and Italian immigrant lines, and later Kentucky and Warren County families, all converge here. Justin Raymond Dodd was born in Cincinnati. Living parents and grandparents on this page are named only as a first name: Russell (living), Carol (living), Sylvia (living), and Elizabeth (living).' },
+    sunman: { name: 'New Alsace and Sunman, Indiana', lat: 39.228, lng: -85.05, lines: ['german'],
+      html: 'German Catholic farm settlements in Dearborn and Ripley Counties. Michael Jacob Meister was born at New Alsace in 1838 and died at Sunman in 1909. Eleanor Meister was born in Ripley County in 1885. Confirmed.' },
+    middletown: { name: 'Middletown, Ohio', lat: 39.5150, lng: -84.3983, lines: ['kentucky'],
+      html: 'Robert Lee Rogers (1910–1977) and Orpha Beatrice Sears (1919–1983) later lived and died in Middletown. Confirmed.' },
+    flint: { name: 'Flint, Michigan', lat: 43.0125, lng: -83.6875, lines: ['kentucky'],
+      html: 'Robert Lee Sears and Sarah Elizabeth Bolton later moved to Flint for the auto plants, and both died there. Confirmed.' }
+  };
+
+  const ROUTES = [
+    { line: 'irish', via: ['sligo', 'cin'], conf: 'confirmed', title: 'Patrick McHugh, County Sligo, to Cincinnati by 1850' },
+    { line: 'irish', via: ['roscommon', 'cin'], conf: 'confirmed', title: 'Anna O’Neil, County Roscommon, to Cincinnati' },
+    { line: 'irish', via: ['cork', 'vermont', 'cin'], conf: 'confirmed', title: 'Mahoney and Murphy: County Cork to Vermont (1868) to Cincinnati (by 1874)' },
+    { line: 'irish', via: ['ireland', 'cin'], conf: 'probable', title: 'Edward Dodd and Mary Kelley, born Ireland (Medium: later records say England)' },
+    { line: 'german', via: ['hessen', 'cin'], conf: 'confirmed', title: 'Amand Grosch and Katherine Bien, born Hessen, to Cincinnati' },
+    { line: 'german', via: ['baden', 'cin'], conf: 'confirmed', title: 'Charles Gerth, born Baden 1845, to Cincinnati. Andrew Graf of Baden also settled here and later died in Dayton.' },
+    { line: 'german', via: ['baden', 'dayton'], conf: 'confirmed', title: 'Andrew Graf died in Dayton, 16 October 1914' },
+    { line: 'german', via: ['bohemia', 'cin'], conf: 'confirmed', title: 'Mary Zizella, born Bohemia, 1848, to Cincinnati' },
+    { line: 'german', via: ['palatinate', 'ny', 'pa', 'cin'], conf: 'confirmed', title: 'Elias Frey of Weidenthal, ship St. Clair to New York, 1836, then Pennsylvania, then Peach Grove / Cincinnati' },
+    { line: 'german', via: ['palatinate', 'sunman', 'cin'], conf: 'confirmed', title: 'Zinser family of Maudach to New Alsace and Sunman, Indiana, then the later generation to Cincinnati' },
+    { line: 'german', via: ['dinklage', 'balt', 'covington', 'cin'], conf: 'confirmed', title: 'Zumbahlen family of Dinklage, ship Brunswick to Baltimore, 17 October 1833, then Covington and Cincinnati' },
+    { line: 'german', via: ['amorbach', 'balt', 'cin'], conf: 'probable', title: 'Franz A. Keller, Amorbach, probably the barque Favorite into Baltimore, 1837 (Medium)' },
+    { line: 'german', via: ['oldenburg', 'covington'], conf: 'confirmed', title: 'William John Hackman, born Oldenburg, settled Covington' },
+    { line: 'german', via: ['hanover', 'covington'], conf: 'confirmed', title: 'Mary Anna Sabylla Timmers, born Hanover, settled Covington' },
+    { line: 'italian', via: ['acerra', 'ny', 'chicago', 'cin'], conf: 'confirmed', title: 'Gennaro DeMaria, Acerra to New York, 31 March 1906, bound for 139 Ewing St, Chicago, later Cincinnati' },
+    { line: 'italian', via: ['isernia', 'cin'], conf: 'confirmed', title: 'Elizabetta Carusone, born about 7 December 1899 in Isernia, married in Cincinnati in 1918' },
+    { line: 'italian', via: ['bellona', 'isernia'], conf: 'probable', title: 'Domenico Carusone; the tree gives a birth in Bellona, 1875. The 1899 Isernia act says he was “in America.”' },
+    { line: 'italian', via: ['palermo', 'acerra'], conf: 'possible', title: 'Giuseppe DeMaria and Maddalena, Palermo in the tree; they later died in Acerra (Possible)' },
+    { line: 'kentucky', via: ['spotsylvania', 'pulaski', 'cin'], conf: 'probable', title: 'James Roy, will proved 1741, Spotsylvania County; later generations in Pulaski County. His parents are unproven.' },
+    { line: 'kentucky', via: ['whitley', 'middletown', 'cin'], conf: 'possible', title: 'Rogers line through Whitley County, later Middletown. James Rogers to John is supported; John to Benjamin J. is unverified.' },
+    { line: 'kentucky', via: ['henry', 'grainger', 'laurel', 'flint'], conf: 'confirmed', title: 'Boltons: Henry County, Virginia, through Grainger County, Tennessee, to Laurel County; some later went to Flint, Michigan' },
+    { line: 'kentucky', via: ['pulaski', 'laurel'], conf: 'confirmed', title: 'The Farmers of Pulaski County connect the Sears and Roy families (Confirmed).' },
+    { line: 'hawthorn', via: ['ireland', 'pa', 'warren'], conf: 'probable', title: 'Wiley Hawthorne, born Ireland about 1799 (Confirmed). A Pennsylvania stop is Probable from the 1834 estate.' },
+    { line: 'hawthorn', via: ['ireland', 'warren'], conf: 'confirmed', title: 'Wiley Hawthorne, Ireland to Warren County, Ohio; buried West Woodville' },
+    { line: 'hawthorn', via: ['nj', 'warren'], conf: 'confirmed', title: 'Patience Garrison, born New Jersey, married Wiley in Warren County, 1833' },
+    { line: 'hawthorn', via: ['warren', 'blanchester', 'dayton', 'cin'], conf: 'confirmed', title: 'John Edward Hawthorn of Warren County and Blanchester; National Home at Dayton, 1898; later generations in Cincinnati' },
+    { line: 'virginia', via: ['northumberland', 'campbell', 'cin'], conf: 'probable', title: 'Damerons of Northumberland County to Campbell County (Thomas died 1826). The tie to Justin is Medium, through Mary Waddy Dameron.' },
+    { line: 'virginia', via: ['middlesex', 'louisa', 'campbell', 'pendleton'], conf: 'confirmed', title: 'Daniel family of Middlesex and Louisa Counties to Campbell County; Garrett Daniel died in Pendleton County, 1877' },
+    { line: 'virginia', via: ['campbell', 'cin'], conf: 'confirmed', title: 'Laura Carmack, born California, Kentucky, 1899, later of Cincinnati' },
+    { line: 'virginia', via: ['liverpool', 'charlesmd', 'campbell'], conf: 'probable', title: 'Tarvin line: Liverpool to Charles County, Maryland, then northern Kentucky (Medium)' }
+  ];
+
+  function toRad(d) { return d * Math.PI / 180; }
+  function toDeg(r) { return r * 180 / Math.PI; }
+  function gc(a, b, n) {
+    const lat1 = toRad(a[0]), lon1 = toRad(a[1]);
+    const lat2 = toRad(b[0]), lon2 = toRad(b[1]);
+    const d = 2 * Math.asin(Math.min(1, Math.sqrt(Math.pow(Math.sin((lat2 - lat1) / 2), 2) + Math.cos(lat1) * Math.cos(lat2) * Math.pow(Math.sin((lon2 - lon1) / 2), 2))));
+    if (!(d > 1e-8)) return [a, b];
+    const pts = [];
+    const steps = n || Math.max(8, Math.min(64, Math.round(d * 24)));
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const A = Math.sin((1 - f) * d) / Math.sin(d);
+      const B = Math.sin(f * d) / Math.sin(d);
+      const x = A * Math.cos(lat1) * Math.cos(lon1) + B * Math.cos(lat2) * Math.cos(lon2);
+      const y = A * Math.cos(lat1) * Math.sin(lon1) + B * Math.cos(lat2) * Math.sin(lon2);
+      const z = A * Math.sin(lat1) + B * Math.sin(lat2);
+      pts.push([toDeg(Math.atan2(z, Math.sqrt(x * x + y * y))), toDeg(Math.atan2(y, x))]);
+    }
+    return pts;
+  }
+
+  function badge(conf) {
+    const word = conf === 'confirmed' ? 'Confirmed' : conf === 'probable' ? 'Probable' : conf === 'possible' ? 'Possible' : conf;
+    return '<span class="badge ' + conf + '">' + word + '</span>';
+  }
+  function dash(conf) {
+    if (conf === 'probable') return '8, 8';
+    if (conf === 'possible') return '2, 8';
+    return null;
+  }
+  function weight(conf) { return conf === 'confirmed' ? 3 : 2.25; }
+
+  const ATLANTIC = L.latLngBounds([28.0, -98.0], [58.5, 20.0]);
+  const OHIO = L.latLngBounds([38.55, -85.55], [40.05, -83.65]);
+
+  const map = L.map('map', { worldCopyJump: true, zoomControl: true, scrollWheelZoom: true });
+  // Official tile.openstreetmap.org often returns a 403 “blocked” PNG to
+  // local files and automated browsers. CARTO’s public basemap now requires
+  // an API key. OpenStreetMap.de serves the same OSM data without a key.
+  const tiles = L.tileLayer('https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &middot; tiles from <a href="https://www.openstreetmap.de/">OpenStreetMap.de</a>',
+    subdomains: 'abc',
+    maxZoom: 18
+  });
+  const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom',
+    maxZoom: 19
+  });
+  let tilesLoaded = false;
+  let tileErrors = 0;
+  let usingFallback = false;
+  function markReady() {
+    tilesLoaded = true;
+    document.documentElement.setAttribute('data-tiles', 'ready');
+  }
+  tiles.on('load', markReady);
+  esri.on('load', markReady);
+  tiles.on('tileerror', function () {
+    tileErrors += 1;
+    if (!usingFallback && tileErrors >= 3) {
+      usingFallback = true;
+      map.removeLayer(tiles);
+      esri.addTo(map);
+    }
+  });
+  tiles.addTo(map);
+  map.fitBounds(ATLANTIC, { padding: [20, 20] });
+  window.addEventListener('resize', function () { map.invalidateSize(); });
+  setTimeout(function () { map.invalidateSize(); }, 200);
+
+  const groups = {};
+  LINES.forEach(function (Ldef) { groups[Ldef.id] = L.layerGroup(); });
+
+  const markerFor = {};
+  Object.keys(PLACES).forEach(function (id) {
+    const p = PLACES[id];
+    const color = p.lines[0] === undefined ? COLORS.ink : COLORS[p.lines[0]];
+    const isCin = id === 'cin';
+    const m = L.circleMarker([p.lat, p.lng], {
+      radius: isCin ? 8 : 6,
+      color: '#fff',
+      weight: isCin ? 2 : 1.5,
+      fillColor: isCin ? '#1c1916' : color,
+      fillOpacity: 0.95
+    });
+    m.bindPopup('<strong>' + p.name + '</strong>' + p.html);
+    m.on('click', function () {
+      /* popup only */
+    });
+    markerFor[id] = m;
+  });
+
+  ROUTES.forEach(function (r) {
+    let latlngs = [];
+    for (let i = 0; i < r.via.length - 1; i++) {
+      const a = PLACES[r.via[i]], b = PLACES[r.via[i + 1]];
+      const seg = gc([a.lat, a.lng], [b.lat, b.lng]);
+      if (i > 0) seg.shift();
+      latlngs = latlngs.concat(seg);
+    }
+    const line = L.polyline(latlngs, {
+      color: COLORS[r.line],
+      weight: weight(r.conf),
+      opacity: 0.9,
+      dashArray: dash(r.conf),
+      lineCap: 'round',
+      lineJoin: 'round'
+    });
+    line.bindPopup('<strong>' + r.title + '</strong>' + badge(r.conf));
+    line.on('click', function () {
+        /* popup only */
+    });
+    groups[r.line].addLayer(line);
+  });
+
+  // Add each marker to every line group it belongs to (so toggles work).
+  // Use a single marker instance only in the first group, and aliases? Leaflet
+  // a marker can only be on one map layer at a time. Clone for additional lines.
+  Object.keys(PLACES).forEach(function (id) {
+    const p = PLACES[id];
+    p.lines.forEach(function (lid, i) {
+      const src = markerFor[id];
+      if (i === 0) {
+        groups[lid].addLayer(src);
+      } else {
+        const clone = L.circleMarker(src.getLatLng(), src.options);
+        clone.bindPopup(src.getPopup().getContent());
+        clone.on('click', function () {
+          /* popup only */
+        });
+        groups[lid].addLayer(clone);
+      }
+    });
+  });
+
+  const visible = {};
+  LINES.forEach(function (Ldef) {
+    visible[Ldef.id] = true;
+    groups[Ldef.id].addTo(map);
+  });
+
+  function syncAllCheckbox() {
+    const allOn = LINES.every(function (Ldef) { return visible[Ldef.id]; });
+    document.querySelector('input[data-line="all"]').checked = allOn;
+  }
+
+  function setLine(id, on) {
+    visible[id] = on;
+    if (on) {
+      if (!map.hasLayer(groups[id])) groups[id].addTo(map);
+    } else if (map.hasLayer(groups[id])) {
+      map.removeLayer(groups[id]);
+    }
+    const box = document.querySelector('input[data-line="' + id + '"]');
+    if (box) box.checked = on;
+    syncAllCheckbox();
+  }
+
+  const toggles = document.getElementById('lineToggles');
+  LINES.forEach(function (Ldef) {
+    const lab = document.createElement('label');
+    lab.innerHTML = '<input type="checkbox" data-line="' + Ldef.id + '" checked><span class="swatch" style="background:' + COLORS[Ldef.id] + '"></span>' + Ldef.short;
+    lab.querySelector('input').addEventListener('change', function (e) {
+      setLine(Ldef.id, e.target.checked);
+    });
+    toggles.appendChild(lab);
+  });
+  document.querySelector('input[data-line="all"]').addEventListener('change', function (e) {
+    LINES.forEach(function (Ldef) { setLine(Ldef.id, e.target.checked); });
+  });
+  document.getElementById('btnOhio').addEventListener('click', function () {
+    map.fitBounds(OHIO, { padding: [30, 30] });
+  });
+  document.getElementById('btnAtlantic').addEventListener('click', function () {
+    map.fitBounds(ATLANTIC, { padding: [20, 20] });
+  window.addEventListener('resize', function () { map.invalidateSize(); });
+  setTimeout(function () { map.invalidateSize(); }, 200);
+  });
+
+  window.__familyMap = { map: map, tilesLoaded: function () { return tilesLoaded; } };
+})();
+</script>
+</body>
+</html>
