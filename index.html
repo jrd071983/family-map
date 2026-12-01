@@ -19,6 +19,7 @@
     --kentucky: #c05621;
     --hawthorn: #7a4e8a;
     --virginia: #3d6b4f;
+    --dentfowke: #7a3e4e;
     --confirmed: #1f6b45;
     --probable: #8a5a12;
     --possible: #6b5b4a;
@@ -37,6 +38,7 @@
       --kentucky: #e08a55;
       --hawthorn: #c49ad4;
       --virginia: #7dba90;
+      --dentfowke: #d08a98;
       --confirmed: #6dcaa0;
       --probable: #e0b84a;
       --possible: #c4b8a8;
@@ -93,6 +95,7 @@
     kentucky: getComputedStyle(document.documentElement).getPropertyValue('--kentucky').trim(),
     hawthorn: getComputedStyle(document.documentElement).getPropertyValue('--hawthorn').trim(),
     virginia: getComputedStyle(document.documentElement).getPropertyValue('--virginia').trim(),
+    dentfowke: getComputedStyle(document.documentElement).getPropertyValue('--dentfowke').trim(),
     ink: getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(),
     muted: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(),
     faint: getComputedStyle(document.documentElement).getPropertyValue('--faint').trim()
@@ -104,7 +107,8 @@
     { id: 'italian', name: 'DeMaria and Carusone', short: 'Italy' },
     { id: 'kentucky', name: 'Rogers, Roy, Sears and Bolton', short: 'Kentucky mountains' },
     { id: 'hawthorn', name: 'Hawthorne', short: 'Hawthorne' },
-    { id: 'virginia', name: 'Carmack, Daniel, Dameron and Tarvin', short: 'Virginia to northern Kentucky' }
+    { id: 'virginia', name: 'Carmack, Daniel, Dameron and Tarvin', short: 'Virginia to northern Kentucky' },
+    { id: 'dentfowke', name: 'Thoroughgood, Fowke and Dent', short: 'Thoroughgood, Fowke and Dent' }
   ];
 
   const PLACES = {
@@ -142,6 +146,19 @@
       html: 'Maddalena Aquisgrana was born in Palermo about 1868, per her 1885 Acerra marriage act (Medium-High); her parents are given as unknown, so she was likely a foundling (not proven). She died in Acerra in 1919. Her husband Giuseppe DeMaria was born in Acerra, not Palermo.' },
     liverpool: { name: 'Liverpool, England', lat: 53.4084, lng: -2.9916, lines: ['virginia'],
       html: 'Richard Tarvin is in the tree as born in Liverpool in 1691 and dying in Charles County, Maryland, in 1742. Earlier Tarvins are placed in Cheshire. The early generations are Medium (Probable).' },
+    grimston: { name: 'Grimston, Norfolk, England', lat: 52.7530, lng: 0.5490, lines: ['dentfowke'],
+      html: 'Compiled baptism of Capt. Adam Thorowgood at St Botolph, Grimston, on 14 or 15 July 1604, son of Rev. William Thorowgood (Medium-High compiled; the parish register was not read this pass). Wikipedia and the church note agree. His arrival in Virginia on the Charles in 1621 is Confirmed (High) from Hotten, Original Lists (1874), p. 253, Edward Waters muster. The pin is the village, not a register image.' },
+    brewood: { name: 'Brewood and Gunston, Staffordshire', lat: 52.6700, lng: -2.1750, lines: ['dentfowke'],
+      html: 'Col. Gerard Fowke. Papenfuse: born 1625, probably in Staffordshire, son of Roger Fowke and Mary Bayley; brother John of Gunston (Medium-High for England / Staffordshire; Medium for the exact year and parish). Tyler, Encyclopedia of Virginia Biography, vol. 1, pp. 238-239: son of Roger Fowke of Gunston Hall, Staffordshire, came to Virginia about 1650. Wikipedia says born 1626 in Brewood (compiled, Medium at best). WikiTree estimates about 1629 at Gunston. The 1649 will of Roger Fowke of Brewood was not read this pass.' },
+    guisborough: { name: 'Guisborough, Yorkshire, England', lat: 54.5350, lng: -1.0565, lines: ['dentfowke'],
+      html: 'Thomas Dent of St. Marys County, Maryland. Maryland State Archives / Papenfuse: born about 1630 in Yorkshire; immigrated by 1658 as a free adult from England; father Peter Dent of Gisborough (High that he immigrated from England; Medium-High for Yorkshire). Newman and the Charles County Historical Society agree. WikiTree cites a Bishops Transcript baptism, 14 August 1631, Thomas Bent, son of Petri, Guisborough (FindMyPast / Borthwick Institute; image not read; FreeREG has no 1631 baptisms here). A 1650 Grocers Company apprenticeship of Thomas, son of Peter of Guisborough, is reported on WikiTree but was not verified on a free source.' },
+
+    elizcity: { name: 'Elizabeth City / Lower Norfolk, Virginia', lat: 37.0270, lng: -76.3450, lines: ['dentfowke'],
+      html: 'Landing and first Virginia home of Adam Thorowgood. Hotten, Original Lists (1874), p. 253: servant, aged 18, in Edward Waters Elizabeth City muster, 1624/5, in the Charles 1621 (High). Also on the 1623/24 Living list, p. 187. He later patented land at Lynnhaven in Lower Norfolk (now Virginia Beach). The pin is at historic Elizabeth City (Kecoughtan, now Hampton), not the later house.' },
+    westmoreland: { name: 'Westmoreland County, Virginia', lat: 38.1500, lng: -76.8200, lines: ['dentfowke'],
+      html: 'Gerard Fowke was in the Northern Neck by 1654. Nugent, Cavaliers and Pioneers, vol. 1, p. 298 (Patent Book p. 301): 10 June 1654, Thomas Fowkes 3,350-acre Westmoreland patent lists Gerard Fowke and Tho. Fowke first among 27 headrights (High for arrival by 1654). He was a justice and burgess here before moving to Maryland. The pin is the historic county, not a known house site.' },
+    stmarys: { name: 'St. Marys City, Maryland', lat: 38.1865, lng: -76.4300, lines: ['dentfowke'],
+      html: 'Thomas Dent immigrated by 1658 as a free adult from England and settled in St. Marys County (High, MSA SC 3520-337 and Papenfuse). Merchant, planter, justice, sheriff, and burgess. He died there between 28 March and 21 April 1676. The pin is St. Marys City, the countys colonial seat.' },
     vermont: { name: 'Vermont', lat: 44.068, lng: -72.668, lines: ['irish'],
       html: 'Ellen Mahoney, a great-great-grandmother of Justin, was born in Vermont in 1868. The Mahoneys were there by 1868–69 and in Cincinnati by 1874. Confirmed. The pin is the state; a town is not in the notes used here.' },
     nj: { name: 'New Jersey', lat: 39.833, lng: -74.871, lines: ['hawthorn'],
@@ -164,8 +181,8 @@
       html: 'James Roy’s will was proved on 5 May 1741 in Spotsylvania County and left land to his son Thomas. Confirmed for the will. James’s parents and overseas origin are unproven and are not drawn as fact.' },
     henry: { name: 'Henry County, Virginia', lat: 36.635, lng: -79.874, lines: ['kentucky'],
       html: 'Thomas Bolton Jr. was born in 1782 in Henry County, Virginia, and died in 1872 in Laurel County, Kentucky. Confirmed as the tree’s path, supported by later Kentucky records.' },
-    charlesmd: { name: 'Charles County, Maryland', lat: 38.475, lng: -77.016, lines: ['virginia'],
-      html: 'The Tarvins settled in Charles County, Maryland, before the later move into northern Kentucky. Probable (Medium) for the early compiled generations.' },
+    charlesmd: { name: 'Charles County, Maryland', lat: 38.475, lng: -77.016, lines: ['virginia', 'dentfowke'],
+      html: 'The Tarvins settled in Charles County, Maryland, before the later move into northern Kentucky (Probable / Medium for the early compiled generations). The Thoroughgood, Fowke and Dent lines also meet here: Gerard Fowke and Anne Thoroughgood lived near Port Tobacco; their daughter Elizabeth Fowke married William Dent, son of Thomas Dent of St. Marys; their daughter Elizabeth Dent married Richard Tarvin. The Fowke maternity of Elizabeth Dent is Medium-High to High.' },
     grainger: { name: 'Grainger County, Tennessee', lat: 36.275, lng: -83.508, lines: ['kentucky'],
       html: 'Elizabeth “Betsy” James was born in 1793 in Grainger County, Tennessee, and married Thomas Bolton. Confirmed as the tree’s account of her birthplace.' },
     whitley: { name: 'Whitley County, Kentucky', lat: 36.948, lng: -84.097, lines: ['kentucky'],
@@ -226,7 +243,11 @@
     { line: 'virginia', via: ['northumberland', 'campbell', 'cin'], conf: 'probable', title: 'Damerons of Northumberland County to Campbell County (Thomas died 1826). The tie to Justin is Medium, through Mary Waddy Dameron.' },
     { line: 'virginia', via: ['middlesex', 'louisa', 'campbell', 'pendleton'], conf: 'confirmed', title: 'Daniel family of Middlesex and Louisa Counties to Campbell County; Garrett Daniel died in Pendleton County, 1877' },
     { line: 'virginia', via: ['campbell', 'cin'], conf: 'confirmed', title: 'Laura Carmack, born California, Kentucky, 1899, later of Cincinnati' },
-    { line: 'virginia', via: ['liverpool', 'charlesmd', 'campbell'], conf: 'probable', title: 'Tarvin line: Liverpool to Charles County, Maryland, then northern Kentucky (Medium)' }
+    { line: 'virginia', via: ['liverpool', 'charlesmd', 'campbell'], conf: 'probable', title: 'Tarvin line: Liverpool to Charles County, Maryland, then northern Kentucky (Medium)' },
+    { line: 'dentfowke', via: ['grimston', 'elizcity'], conf: 'confirmed', title: 'Adam Thorowgood: Norfolk to Elizabeth City / Lower Norfolk, Virginia, 1621, ship Charles (High, Hotten p. 253). Grimston baptism is compiled (Medium-High).' },
+    { line: 'dentfowke', via: ['elizcity', 'charlesmd'], conf: 'probable', title: 'Anne Thoroughgood, daughter of Adam, moved from Lower Norfolk to Charles County, Maryland, with Col. Gerard Fowke (about 1661-66). Joins the Tarvin route at Charles County. The link to Justin depends on the Fowke maternity of Elizabeth Dent (Medium-High to High).' },
+    { line: 'dentfowke', via: ['brewood', 'westmoreland', 'charlesmd'], conf: 'probable', title: 'Gerard Fowke: Staffordshire to Westmoreland County, Virginia, by 1654 (High for the headright), then to Charles County, Maryland, where the line joins the Tarvin route. English parish is Probable (Medium-High for Staffordshire; Medium for Brewood).' },
+    { line: 'dentfowke', via: ['guisborough', 'stmarys', 'charlesmd'], conf: 'probable', title: 'Thomas Dent: Yorkshire to St. Marys County, Maryland, by 1658 (High that he immigrated from England; Medium-High for Guisborough). His son William Dent of Charles County is the father of Elizabeth (Dent) Tarvin, so this line joins the Tarvin route at Charles County.' }
   ];
 
   function toRad(d) { return d * Math.PI / 180; }
